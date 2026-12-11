@@ -28,6 +28,7 @@ import (
 	"github.com/AdguardTeam/golibs/stringutil"
 	"github.com/AdguardTeam/golibs/timeutil"
 	"github.com/AdguardTeam/golibs/validate"
+	"github.com/c2h5oh/datasize"
 )
 
 // Config represents the DNS filtering configuration of AdGuard Home.  The zero
@@ -109,6 +110,8 @@ type Config struct {
 	CacheEnabled bool `yaml:"cache_enabled"`
 
 	// CacheSize is the DNS cache size (in bytes).
+	//
+	// TODO(f.setrakov): Use [datasize.ByteSize].
 	CacheSize uint32 `yaml:"cache_size"`
 
 	// CacheMinTTL is the override TTL value (minimum) received from upstream
@@ -383,7 +386,7 @@ func (s *Server) newProxyConfig(ctx context.Context) (conf *proxy.Config, err er
 		srvConf.CacheMaxTTL,
 	)
 	if err != nil {
-		// Don't wrap the error since it's informative enough as is.
+		// Don't wrap the error, because it's informative enough as is.
 		return nil, err
 	}
 
@@ -431,14 +434,13 @@ func prepareCacheConfig(
 	maxTTL uint32,
 ) (prepared *proxy.Config, err error) {
 	if isEnabled {
-		cacheSize := int(size)
-		err = validate.Positive("cache_size", cacheSize)
+		err = validate.Positive("cache_size", size)
 		if err != nil {
 			return nil, fmt.Errorf("cache_enabled is true: %w", err)
 		}
 
 		conf.CacheEnabled = true
-		conf.CacheSizeBytes = cacheSize
+		conf.CacheSizeBytes = datasize.ByteSize(size)
 	}
 
 	err = validateCacheTTL(minTTL, maxTTL)
@@ -664,7 +666,7 @@ func (conf *ServerConfig) ourAddrsSet(
 		var ifaceAddrs []netip.Addr
 		ifaceAddrs, err = aghnet.CollectAllIfacesAddrs()
 		if err != nil {
-			// Don't wrap the error since it's informative enough as is.
+			// Don't wrap the error, because it's informative enough as is.
 			return nil, err
 		}
 
@@ -763,7 +765,7 @@ func (s *Server) replaceGetCertificate(orig *tls.Config) {
 	orig.GetCertificate = func(chi *tls.ClientHelloInfo) (cert *tls.Certificate, err error) {
 		cert, err = origGetCert(chi)
 		if err != nil {
-			// Don't wrap the error, because it is informative enough as is.
+			// Don't wrap the error, because it's informative enough as is.
 			return nil, err
 		}
 		if cert == nil || cert.Leaf == nil {
