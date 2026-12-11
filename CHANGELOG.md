@@ -20,11 +20,11 @@ The information about older versions may be migrated into a separate document in
 <!--
 ## [v1.1.0] – TBA
 
-## [v1.0.1] - 2026-12-01 (APPROX.)
+## [v1.0.3] - 2026-12-10 (APPROX.)
 
-See also the [v1.0.1 GitHub milestone][ms-v1.0.1].
+See also the [v1.0.3 GitHub milestone][ms-v1.0.3].
 
-[ms-v1.0.1]: https://github.com/AdguardTeam/AdGuardHome/milestone/117?closed=1
+[ms-v1.0.3]: https://github.com/AdguardTeam/AdGuardHome/milestone/119?closed=1
 
 NOTE: Add new changes BELOW THIS COMMENT.
 -->
@@ -41,22 +41,83 @@ NOTE: Add new changes BELOW THIS COMMENT.
 - SSO login presentation with a themed Google button and icon; local login
   controls are hidden while SSO is enabled.
 
-
 - Optional OIDC web UI sign-in in this fork, with explicit local-user mappings,
   isolated SSO sessions, and local password recovery. See
   [the setup guide](doc/web-ui-sso-setup.md).
+
 - A fork-specific GitHub Actions workflow for Raspberry Pi ARM64 and ARMv7 builds.
 
 ### Changed
 
 - Shortened the PWA home-screen label to AG Home to fit mobile launchers.
 
-- Dark theme colors in the new web interface have been aligned with the design system, including dashboard charts, notifications, dropdowns, and tooltips.
-
 ### Fixed
 
 - Return to login promptly when a web UI session expires, including from
   installed apps and reverse-proxy subpaths with hash routes.
+
+- Requests blocked by a CNAME or IP address in the upstream answer being shown with the *Rewritten* status and missing from the *Blocked* status filter in the new web interface ([#8806]).
+
+- DHCP static lease hostnames with multiple labels or uppercase letters being rejected by the new web interface, and a case-only hostname change being reported as a duplicate ([#8786]).
+
+- The per-row switch in *DNS rewrites* toggling the first row when two rewrites share a domain ([#8791]).
+
+- IP addresses in the DHCP lease tables, the DNS rewrites result column, and the runtime clients list being sorted as strings instead of numerically in the new web interface ([#8668]).
+
+- The *query log* and *statistics* exclusion switches being unreachable in a client's settings while *Use global settings* was enabled ([#8774]).
+
+- DHCP configuration validation failing instead of logging a warning for an invalid IPv6 range start.
+
+- DHCPv6 configuration accepting IPv4-mapped IPv6 addresses in `range_start`.
+
+[#8668]: https://github.com/AdguardTeam/AdGuardHome/issues/8668
+[#8774]: https://github.com/AdguardTeam/AdGuardHome/issues/8774
+[#8786]: https://github.com/AdguardTeam/AdGuardHome/issues/8786
+[#8791]: https://github.com/AdguardTeam/AdGuardHome/issues/8791
+[#8806]: https://github.com/AdguardTeam/AdGuardHome/issues/8806
+
+<!--
+NOTE: Add new changes ABOVE THIS COMMENT.
+-->
+
+## [v1.0.2] - 2026-12-07
+
+See also the [v1.0.2 GitHub milestone][ms-v1.0.2].
+
+### Security
+
+- Fixed potential panics and added a more robust defence against them.
+
+  This is [GHSA-8xv2-p3c9-j63f]. We thank @DicksonWu654 for reporting this security issue.
+
+### Fixed
+
+- Request statistics in parallel mode, when receiving a `SERVFAIL` response.
+
+- HTTPS upstreams leaving the TLS handshake timeout unset.
+
+[GHSA-8xv2-p3c9-j63f]: https://github.com/AdguardTeam/golibs/security/advisories/GHSA-8xv2-p3c9-j63f
+[ms-v1.0.2]:           https://github.com/AdguardTeam/AdGuardHome/milestone/118?closed=1
+
+## [v1.0.1] - 2026-12-01
+
+See also the [v1.0.1 GitHub milestone][ms-v1.0.1].
+
+### Changed
+
+- Dark theme colors in the new web interface have been aligned with the design system, including dashboard charts, notifications, dropdowns, and tooltips.
+
+### Fixed
+
+- Interactive cards in the new web interface becoming unreachable when the pointer crossed the gap between a row and its card ([#8779]).
+
+- The query log search in the new web interface being reset to a lone quote by a stale response ([#8776]).
+
+- DNS rewrites to the same domain being rejected by the new web interface ([#8775]).
+
+- Rapid changes to global blocked services in the new web interface silently overwriting each other ([#8769]).
+
+- Query log error on shutdown ([#8770]).
 
 - The selected filter chips in the new web interface being hard to tell apart from the unselected ones ([#8745]).
 
@@ -84,22 +145,24 @@ NOTE: Add new changes BELOW THIS COMMENT.
 
 - Query log HTTP API panicking on invalid `limit` and `offset` query parameter values.
 
-[#8599]:       https://github.com/AdGuardTeam/AdGuardHome/issues/8599
-[#8726]:       https://github.com/AdguardTeam/AdGuardHome/issues/8726
-[#8727]:       https://github.com/AdguardTeam/AdGuardHome/issues/8727
-[#8728]:       https://github.com/AdguardTeam/AdGuardHome/issues/8728
-[#8730]:       https://github.com/AdguardTeam/AdGuardHome/issues/8730
-[#8736]:       https://github.com/AdguardTeam/AdGuardHome/issues/8736
-[#8738]:       https://github.com/AdguardTeam/AdGuardHome/issues/8738
-[#8745]:       https://github.com/AdguardTeam/AdGuardHome/issues/8745
-[#8746]:       https://github.com/AdguardTeam/AdGuardHome/issues/8746
-[#8748]:       https://github.com/AdguardTeam/AdGuardHome/issues/8748
-[#8754]:       https://github.com/AdguardTeam/AdGuardHome/issues/8754
-[#8763]:       https://github.com/AdguardTeam/AdGuardHome/issues/8763
-
-<!--
-NOTE: Add new changes ABOVE THIS COMMENT.
--->
+[#8599]:     https://github.com/AdGuardTeam/AdGuardHome/issues/8599
+[#8726]:     https://github.com/AdguardTeam/AdGuardHome/issues/8726
+[#8727]:     https://github.com/AdguardTeam/AdGuardHome/issues/8727
+[#8728]:     https://github.com/AdguardTeam/AdGuardHome/issues/8728
+[#8730]:     https://github.com/AdguardTeam/AdGuardHome/issues/8730
+[#8736]:     https://github.com/AdguardTeam/AdGuardHome/issues/8736
+[#8738]:     https://github.com/AdguardTeam/AdGuardHome/issues/8738
+[#8745]:     https://github.com/AdguardTeam/AdGuardHome/issues/8745
+[#8746]:     https://github.com/AdguardTeam/AdGuardHome/issues/8746
+[#8748]:     https://github.com/AdguardTeam/AdGuardHome/issues/8748
+[#8754]:     https://github.com/AdguardTeam/AdGuardHome/issues/8754
+[#8763]:     https://github.com/AdguardTeam/AdGuardHome/issues/8763
+[#8769]:     https://github.com/AdguardTeam/AdGuardHome/issues/8769
+[#8770]:     https://github.com/AdguardTeam/AdGuardHome/issues/8770
+[#8775]:     https://github.com/AdguardTeam/AdGuardHome/issues/8775
+[#8776]:     https://github.com/AdguardTeam/AdGuardHome/issues/8776
+[#8779]:     https://github.com/AdguardTeam/AdGuardHome/issues/8779
+[ms-v1.0.1]: https://github.com/AdguardTeam/AdGuardHome/milestone/117?closed=1
 
 ## [v1.0.0] - 2026-11-19
 
@@ -3980,11 +4043,13 @@ See also the [v0.104.2 GitHub milestone][ms-v0.104.2].
 [ms-v0.104.2]: https://github.com/AdguardTeam/AdGuardHome/milestone/28?closed=1
 
 <!--
-[Unreleased]: https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.1...HEAD
-[v1.0.1]:     https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.0...v1.0.1
+[Unreleased]: https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.3...HEAD
+[v1.0.3]:     https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.2...v1.0.3
 -->
 
-[Unreleased]: https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.2...HEAD
+[v1.0.2]:     https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.1...v1.0.2
+[v1.0.1]:     https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.0...v1.0.1
 [v1.0.0]:     https://github.com/AdguardTeam/AdGuardHome/compare/v0.107.80...v1.0.0
 [v0.107.80]:  https://github.com/AdguardTeam/AdGuardHome/compare/v0.107.79...v0.107.80
 [v0.107.79]:  https://github.com/AdguardTeam/AdGuardHome/compare/v0.107.78...v0.107.79
