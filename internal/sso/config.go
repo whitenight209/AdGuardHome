@@ -28,7 +28,10 @@ type OIDCConfig struct {
 	PublicURL        string    `yaml:"public_url"`
 	SessionTTL       string    `yaml:"session_ttl"`
 	RememberTTL      string    `yaml:"remember_ttl"`
-	Mappings         []Mapping `yaml:"mappings"`
+	Mappings         []Mapping `yaml:"mappings,omitempty"`
+	// ProviderAdmin is the local login for all users authorized by this OIDC client.
+	// Set only on a dedicated client with access restricted at the identity provider.
+	ProviderAdmin string `yaml:"provider_admin,omitempty"`
 }
 
 // Mapping explicitly authorizes a provider subject as a local administrator.
@@ -68,7 +71,11 @@ func (c Config) Validate() error {
 	if strings.TrimSpace(c.OIDC.ClientID) == "" || c.OIDC.ClientSecretFile == "" {
 		return fmt.Errorf("sso: client_id and client_secret_file are required")
 	}
-	if err = validateMappings(c.OIDC.Mappings); err != nil {
+	if c.OIDC.ProviderAdmin != "" {
+		if len(c.OIDC.Mappings) != 0 || strings.TrimSpace(c.OIDC.ProviderAdmin) != c.OIDC.ProviderAdmin {
+			return fmt.Errorf("sso: provider_admin must be a single login without mappings")
+		}
+	} else if err = validateMappings(c.OIDC.Mappings); err != nil {
 		return err
 	}
 	if _, err = c.TTL(); err != nil {
@@ -112,7 +119,8 @@ func (c Config) fingerprint() string {
 		Issuer, ClientID, PublicURL string
 		TTL, Remember               time.Duration
 		Mappings                    []Mapping
-	}{c.OIDC.Issuer, c.OIDC.ClientID, c.OIDC.PublicURL, ttl, remember, mappings})
+		ProviderAdmin               string `json:",omitempty"`
+	}{c.OIDC.Issuer, c.OIDC.ClientID, c.OIDC.PublicURL, ttl, remember, mappings, c.OIDC.ProviderAdmin})
 	h := sha256.Sum256(data)
 	return hex.EncodeToString(h[:])
 }

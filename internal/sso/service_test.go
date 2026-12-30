@@ -357,3 +357,26 @@ func TestExactOIDCIssuer(t *testing.T) {
 	s.config.OIDC.Issuer = "https://accounts.google.com"
 	require.False(t, s.matchesIssuer("accounts.google.com"))
 }
+
+func TestProviderAdmin(t *testing.T) {
+	f := newFixture(t)
+	c := &f.service.config
+	before := c.fingerprint()
+	c.OIDC.ProviderAdmin = "admin"
+	require.Error(t, c.Validate())
+	c.OIDC.Mappings = nil
+	require.NoError(t, c.Validate())
+	require.NotEqual(t, before, c.fingerprint())
+	for _, sub := range []string{"another-id", "different-id"} {
+		f.claims = map[string]any{"sub": sub}
+		state, cookie := f.begin(t)
+		require.Equal(t, "/", f.finish(state, cookie).Header().Get("Location"))
+	}
+	_, err := f.service.authorize(context.Background(), "")
+	require.Error(t, err)
+	f.host.exists = false
+	_, err = f.service.authorize(context.Background(), "another-id")
+	require.Error(t, err)
+	c.OIDC.ProviderAdmin = ""
+	require.Error(t, c.Validate())
+}

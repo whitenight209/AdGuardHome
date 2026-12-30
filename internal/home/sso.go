@@ -142,6 +142,15 @@ func (a *auth) validateSSOUsers(ctx context.Context, conf *authConfig) error {
 	if conf.isGLiNet || len(conf.users) == 0 {
 		return fmt.Errorf("sso requires local users and is incompatible with GL.iNet authentication")
 	}
+	if login := conf.sso.OIDC.ProviderAdmin; login != "" {
+		u, err := a.users.ByLogin(ctx, aghuser.Login(login))
+		if err != nil {
+			return err
+		}
+		if u == nil {
+			return fmt.Errorf("sso provider_admin references an unknown local user")
+		}
+	}
 	for _, m := range conf.sso.OIDC.Mappings {
 		u, err := a.users.ByLogin(ctx, aghuser.Login(m.Username))
 		if err != nil {

@@ -239,6 +239,19 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) authorize(ctx context.Context, subject string) (string, error) {
+	if subject == "" {
+		return "", errors.Error("sso: empty subject")
+	}
+	if login := s.config.OIDC.ProviderAdmin; login != "" {
+		exists, err := s.host.UserExists(ctx, login)
+		if err != nil {
+			return "", err
+		}
+		if !exists {
+			return "", errors.Error("sso: missing administrator")
+		}
+		return login, nil
+	}
 	for _, m := range s.config.OIDC.Mappings {
 		if m.Subject != subject {
 			continue
