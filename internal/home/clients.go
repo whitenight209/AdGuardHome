@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sync"
 	"time"
+	"uuid"
 
 	"github.com/AdguardTeam/AdGuardHome/internal/agh"
 	"github.com/AdguardTeam/AdGuardHome/internal/aghhttp"
@@ -59,7 +60,7 @@ type clientsContainer struct {
 
 	// safeSearchCacheSize is the size of the safe search cache to use for
 	// persistent clients.
-	safeSearchCacheSize uint
+	safeSearchCacheSize datasize.ByteSize
 
 	// safeSearchCacheTTL is the TTL of the safe search cache to use for
 	// persistent clients.
@@ -73,7 +74,8 @@ type BlockedClientChecker interface {
 	IsBlockedClient(ip netip.Addr, clientID string) (blocked bool, rule string)
 }
 
-// Init initializes the clients container.  All arguments must not be nil.
+// Init initializes the clients container.  All arguments except arpDB must not
+// be nil.
 //
 // NOTE:  This function must be called only once.
 //
@@ -85,7 +87,7 @@ func (clients *clientsContainer) Init(
 	dhcpServer client.DHCP,
 	etcHosts *aghnet.HostsContainer,
 	arpDB arpdb.Interface,
-	filteringConf *filtering.Config,
+	filteringConf *configmgr.FilteringConfig,
 	sigHdlr *signalHandler,
 	confModifier agh.ConfigModifier,
 	httpReg aghhttp.Registrar,
@@ -97,7 +99,7 @@ func (clients *clientsContainer) Init(
 
 	clients.baseLogger = baseLogger
 	clients.logger = baseLogger.With(slogutil.KeyPrefix, "client_container")
-	clients.safeSearchCacheSize = filteringConf.SafeSearchCacheSize
+	clients.safeSearchCacheSize = datasize.ByteSize(filteringConf.SafeSearchCacheSize)
 	clients.safeSearchCacheTTL = time.Minute * time.Duration(filteringConf.CacheTime)
 	clients.confModifier = confModifier
 	clients.httpReg = httpReg
@@ -146,8 +148,6 @@ func (clients *clientsContainer) Init(
 
 	sigHdlr.addClientStorage(clients.storage)
 
-	filteringConf.ApplyClientFiltering = clients.storage.ApplyClientFiltering
-
 	return nil
 }
 
@@ -173,7 +173,7 @@ func newPersistentClient(
 	ctx context.Context,
 	conf *configmgr.Client,
 	baseLogger *slog.Logger,
-	safeSearchCacheSize uint,
+	safeSearchCacheSize datasize.ByteSize,
 	safeSearchCacheTTL time.Duration,
 ) (cli *client.Persistent, err error) {
 	ssConf := cmp.Or(conf.SafeSearchConf, &configmgr.SafeSearch{})
@@ -192,7 +192,7 @@ func newPersistentClient(
 		SafeSearchConf:        safeSearchConf,
 		Name:                  conf.Name,
 		Upstreams:             conf.Upstreams,
-		UID:                   conf.UID,
+		UID:                   client.UID(conf.UID),
 		UseOwnSettings:        !conf.UseGlobalSettings,
 		FilteringEnabled:      conf.FilteringEnabled,
 		ParentalEnabled:       conf.ParentalEnabled,
@@ -248,7 +248,7 @@ func newSafeSearch(
 	baseLogger *slog.Logger,
 	cliName string,
 	conf *filtering.SafeSearchConfig,
-	cacheSize uint,
+	cacheSize datasize.ByteSize,
 	cacheTTL time.Duration,
 ) (ss *safesearch.Default, err error) {
 	logger := baseLogger.With(
@@ -327,7 +327,7 @@ func (clients *clientsContainer) WriteDiskConfig(c *configmgr.ClientsConfig) {
 			Tags:      slices.Clone(cli.Tags),
 			Upstreams: slices.Clone(cli.Upstreams),
 
-			UID: cli.UID,
+			UID: uuid.UUID(cli.UID),
 
 			UpstreamsCacheSize: datasize.ByteSize(cli.UpstreamsCacheSize),
 

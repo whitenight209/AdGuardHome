@@ -20,14 +20,20 @@ The information about older versions may be migrated into a separate document in
 <!--
 ## [v1.1.0] – TBA
 
-## [v1.0.3] - 2026-12-10 (APPROX.)
+## [v1.0.4] - 2026-12-24 (APPROX.)
 
-See also the [v1.0.3 GitHub milestone][ms-v1.0.3].
+See also the [v1.0.4 GitHub milestone][ms-v1.0.4].
 
-[ms-v1.0.3]: https://github.com/AdguardTeam/AdGuardHome/milestone/119?closed=1
+[ms-v1.0.4]: https://github.com/AdguardTeam/AdGuardHome/milestone/120?closed=1
 
 NOTE: Add new changes BELOW THIS COMMENT.
 -->
+
+### Security
+
+- Fixed potential DNS response spoofing when using plain-DNS upstreams over UDP due to low message ID entropy.
+
+  This is [GHSA-cjhf-r4mv-jm8j]. We thank @NotAFlightRisk for reporting this security issue.
 
 ### Added
 
@@ -56,6 +62,46 @@ NOTE: Add new changes BELOW THIS COMMENT.
 - Return to login promptly when a web UI session expires, including from
   installed apps and reverse-proxy subpaths with hash routes.
 
+- The dashboard DNS queries tooltip in the new web interface now shows the selected statistics period ([#8882]).
+
+- The left sidebar in the new web interface no longer jumps when new query log entries load during scroll, and the Query Log page no longer shows the footer ([#8904]).
+
+- The upstream test in the new web interface reporting success when file-based upstreams were skipped, results contained warnings, or no servers were tested ([#8883]).
+
+[#8882]:                https://github.com/AdguardTeam/AdGuardHome/issues/8882
+[#8883]:                https://github.com/AdguardTeam/AdGuardHome/issues/8883
+[#8904]:                https://github.com/AdguardTeam/AdGuardHome/issues/8904
+[GHSA-cjhf-r4mv-jm8j]: https://github.com/AdguardTeam/dnsproxy/security/advisories/GHSA-cjhf-r4mv-jm8j
+<!--
+NOTE: Add new changes ABOVE THIS COMMENT.
+-->
+
+## [v1.0.3] - 2026-12-21
+
+See also the [v1.0.3 GitHub milestone][ms-v1.0.3].
+
+### Security
+
+- The contents of the DNS upstream file leaking to the web UI and logs.
+
+  This is [GHSA-m4q5-2f42-6fcx]. We thank @kta1kri and Christopher Bohn (Protectstar Inc.) for reporting this security issue.
+
+- Go version has been updated to mitigate the possibility of exploiting the Go vulnerabilities fixed in [1.27.5][go-1.27.5].
+
+### Added
+
+- Support for ML-DSA certificates ([#8838]).
+
+### Changed
+
+- The `port_dnscrypt` and `dnscrypt_config_file` properties of the TLS configuration HTTP API are now documented as read-only, as they can only be set through the configuration file.
+
+### Fixed
+
+- ClientIDs in the Allowed clients and Disallowed clients lists being compared case-sensitively, causing clients to be blocked or allowed incorrectly when the letter case differed ([#8817]).
+
+- The form fields in the new web interface no longer offer browser spellcheck, and the login form now shows required-field errors in the active interface language.
+
 - Requests blocked by a CNAME or IP address in the upstream answer being shown with the *Rewritten* status and missing from the *Blocked* status filter in the new web interface ([#8806]).
 
 - DHCP static lease hostnames with multiple labels or uppercase letters being rejected by the new web interface, and a case-only hostname change being reported as a duplicate ([#8786]).
@@ -70,15 +116,16 @@ NOTE: Add new changes BELOW THIS COMMENT.
 
 - DHCPv6 configuration accepting IPv4-mapped IPv6 addresses in `range_start`.
 
-[#8668]: https://github.com/AdguardTeam/AdGuardHome/issues/8668
-[#8774]: https://github.com/AdguardTeam/AdGuardHome/issues/8774
-[#8786]: https://github.com/AdguardTeam/AdGuardHome/issues/8786
-[#8791]: https://github.com/AdguardTeam/AdGuardHome/issues/8791
-[#8806]: https://github.com/AdguardTeam/AdGuardHome/issues/8806
-
-<!--
-NOTE: Add new changes ABOVE THIS COMMENT.
--->
+[#8668]:               https://github.com/AdguardTeam/AdGuardHome/issues/8668
+[#8774]:               https://github.com/AdguardTeam/AdGuardHome/issues/8774
+[#8786]:               https://github.com/AdguardTeam/AdGuardHome/issues/8786
+[#8791]:               https://github.com/AdguardTeam/AdGuardHome/issues/8791
+[#8806]:               https://github.com/AdguardTeam/AdGuardHome/issues/8806
+[#8817]:               https://github.com/AdguardTeam/AdGuardHome/issues/8817
+[#8838]:               https://github.com/AdguardTeam/AdGuardHome/issues/8838
+[GHSA-m4q5-2f42-6fcx]: https://github.com/AdguardTeam/AdGuardHome/security/advisories/GHSA-m4q5-2f42-6fcx
+[go-1.27.5]:           https://groups.google.com/g/golang-announce/c/m-SiZ8ZdQyI
+[ms-v1.0.3]:           https://github.com/AdguardTeam/AdGuardHome/milestone/119?closed=1
 
 ## [v1.0.2] - 2026-12-07
 
@@ -4043,11 +4090,12 @@ See also the [v0.104.2 GitHub milestone][ms-v0.104.2].
 [ms-v0.104.2]: https://github.com/AdguardTeam/AdGuardHome/milestone/28?closed=1
 
 <!--
-[Unreleased]: https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.3...HEAD
-[v1.0.3]:     https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.2...v1.0.3
+[Unreleased]: https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.4...HEAD
+[v1.0.4]:     https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.3...v1.0.4
 -->
 
-[Unreleased]: https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.3...HEAD
+[v1.0.3]:     https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.2...v1.0.3
 [v1.0.2]:     https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.1...v1.0.2
 [v1.0.1]:     https://github.com/AdguardTeam/AdGuardHome/compare/v1.0.0...v1.0.1
 [v1.0.0]:     https://github.com/AdguardTeam/AdGuardHome/compare/v0.107.80...v1.0.0

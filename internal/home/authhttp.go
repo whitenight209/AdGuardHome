@@ -292,7 +292,7 @@ func (web *webAPI) handleLogout(w http.ResponseWriter, r *http.Request) {
 // registerAuthHandlers registers authentication handlers.
 func (web *webAPI) registerAuthHandlers() {
 	web.registerSSOHandlers()
-	web.conf.mux.Handle(
+	web.mux.Handle(
 		http.MethodPost+" "+"/control/login",
 		web.postInstallHandler(http.HandlerFunc(web.handleLogin)),
 	)

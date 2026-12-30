@@ -15,6 +15,7 @@ import (
 	"github.com/AdguardTeam/AdGuardHome/internal/aghrenameio"
 	"github.com/AdguardTeam/golibs/errors"
 	"github.com/AdguardTeam/golibs/ioutil"
+	"github.com/AdguardTeam/golibs/netutil/urlutil"
 	"github.com/AdguardTeam/urlfilter/filterlist"
 	"github.com/AdguardTeam/urlfilter/rules"
 	"github.com/c2h5oh/datasize"
@@ -117,7 +118,7 @@ func (f *Filter) Refresh(
 	cacheDir string,
 	maxSize datasize.ByteSize,
 ) (parseRes *ParseResult, err error) {
-	cachePath := filepath.Join(cacheDir, f.uid.String()+".txt")
+	cachePath := f.cachePath(cacheDir)
 
 	switch s := f.url.Scheme; s {
 	case "http", "https":
@@ -142,6 +143,54 @@ func (f *Filter) Refresh(
 	}
 
 	return parseRes, nil
+}
+
+// cachePath returns the path of the cache file for this rule-list filter.
+func (f *Filter) cachePath(cacheDir string) (p string) {
+	// TODO(d.kolyshev):  Consider saving the result of + ".txt".
+	return filepath.Join(cacheDir, f.uid.String()+".txt")
+}
+
+// loadFromCache loads the rule-list filter's data from its cache file.
+func (f *Filter) loadFromCache(parseBuf []byte, cacheDir string) (ok bool, err error) {
+	defer func() { err = errors.Annotate(err, "loading %s from cache: %w", f.uid) }()
+
+	cachePath := f.cachePath(cacheDir)
+
+	fi, err := os.Stat(cachePath)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	} else if err != nil {
+		return false, fmt.Errorf("getting cache file stat: %w", err)
+	}
+
+	// TODO(d.kolyshev):  Consider limiting the reader with
+	// [DefaultStorageConfig.MaxRuleListTextSize].
+	//
+	// #nosec G304 -- Assume that cachePath is always within cacheDir.
+	data, err := os.ReadFile(cachePath)
+	if err != nil {
+		return false, fmt.Errorf("reading cache file: %w", err)
+	}
+
+	parser := NewParser()
+	parseRes, err := parser.Parse(io.Discard, bytes.NewReader(data), parseBuf)
+	if err != nil {
+		return false, fmt.Errorf("parsing cache file: %w", err)
+	}
+
+	f.ruleList = filterlist.NewBytes(&filterlist.BytesConfig{
+		ID:             f.urlFilterID,
+		RulesText:      data,
+		IgnoreCosmetic: true,
+	})
+
+	f.checksum = parseRes.Checksum
+	f.rulesCount = parseRes.RulesCount
+	f.updated = fi.ModTime()
+	// TODO(d.kolyshev):  Set the filter name as well.
+
+	return true, nil
 }
 
 // setFromHTTP sets the rule-list filter's data from its URL.  It also caches
@@ -180,15 +229,16 @@ func (f *Filter) readFromHTTP(
 	cachePath string,
 	maxSize uint64,
 ) (data []byte, parseRes *ParseResult, err error) {
-	urlStr := f.url.String()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlStr, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.url.String(), nil)
 	if err != nil {
-		return nil, nil, fmt.Errorf("making request for http url %q: %w", urlStr, err)
+		return nil, nil, fmt.Errorf("making request for http url %q: %w", f.url.Redacted(), err)
 	}
 
 	// #nosec G704 -- Trust the URL explicitly given by the user.
 	resp, err := cli.Do(req)
 	if err != nil {
+		urlutil.RedactUserinfoInURLError(f.url, err)
+
 		return nil, nil, fmt.Errorf("requesting from http url: %w", err)
 	}
 	defer func() { err = errors.WithDeferred(err, resp.Body.Close()) }()
@@ -211,7 +261,7 @@ func (f *Filter) readFromHTTP(
 	httpBody := ioutil.LimitReader(resp.Body, maxSize)
 	parseRes, err = parser.Parse(mw, httpBody, parseBuf)
 	if err != nil {
-		return nil, nil, fmt.Errorf("parsing response from http url %q: %w", urlStr, err)
+		return nil, nil, fmt.Errorf("parsing response from http url %q: %w", f.url.Redacted(), err)
 	}
 
 	return buf.Bytes(), parseRes, nil
