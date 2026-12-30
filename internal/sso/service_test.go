@@ -347,11 +347,13 @@ func TestProviderOutageDoesNotBreakStartup(t *testing.T) {
 	require.Empty(t, s.pending)
 }
 
-func TestGoogleIssuerAlias(t *testing.T) {
-	s := &Service{config: Config{OIDC: OIDCConfig{Issuer: "https://accounts.google.com"}}}
-	require.True(t, s.matchesIssuer("accounts.google.com"))
-	require.True(t, s.matchesIssuer("https://accounts.google.com"))
-	require.False(t, s.matchesIssuer("https://accounts.google.com.attacker.example"))
-	s.config.OIDC.Issuer = "https://other.example"
+func TestExactOIDCIssuer(t *testing.T) {
+	const issuer = "https://id.example.org/auth/v1"
+	s := &Service{config: Config{OIDC: OIDCConfig{Issuer: issuer}}}
+	require.True(t, s.matchesIssuer(issuer))
+	require.False(t, s.matchesIssuer(issuer+"/"))
+	require.False(t, s.matchesIssuer("id.example.org/auth/v1"))
+	require.False(t, s.matchesIssuer("https://id.example.org.attacker.example/auth/v1"))
+	s.config.OIDC.Issuer = "https://accounts.google.com"
 	require.False(t, s.matchesIssuer("accounts.google.com"))
 }

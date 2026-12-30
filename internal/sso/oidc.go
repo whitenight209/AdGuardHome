@@ -126,11 +126,6 @@ func (s *Service) validateClaims(id *oidc.IDToken) error {
 	return nil
 }
 
-// Google documents both spellings; go-oidc validates the same narrow alias.
-// All authorization mappings still belong to the configured canonical issuer.
 func (s *Service) matchesIssuer(issuer string) bool {
-	if issuer == s.config.OIDC.Issuer {
-		return true
-	}
-	return s.config.OIDC.Issuer == "https://accounts.google.com" && issuer == "accounts.google.com"
+	return issuer == s.config.OIDC.Issuer
 }
