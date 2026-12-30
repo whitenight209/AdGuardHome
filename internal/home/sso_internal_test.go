@@ -13,15 +13,24 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AdguardTeam/AdGuardHome/internal/aghuser"
 	"github.com/AdguardTeam/AdGuardHome/internal/sso"
 	"github.com/AdguardTeam/golibs/netutil/httputil"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/crypto/bcrypt"
 )
+
+func testSSOUsers(t *testing.T, password string) []*aghuser.User {
+	t.Helper()
+
+	user := newTestUser(t, password, "admin")
+	user.ID = aghuser.NewUserID()
+
+	return []*aghuser.User{user}
+}
 
 func TestSSOAdapterLocalContract(t *testing.T) {
 	ctx := context.Background()
-	auth, err := newAuth(ctx, &authConfig{baseLogger: testSSOLogger(), rateLimiter: emptyRateLimiter{}, dbFilename: filepath.Join(t.TempDir(), "sessions.db"), users: []webUser{{Name: "admin", PasswordHash: "hash"}}, sessionTTL: time.Hour})
+	auth, err := newAuth(ctx, &authConfig{baseLogger: testSSOLogger(), rateLimiter: emptyRateLimiter{}, dbFilename: filepath.Join(t.TempDir(), "sessions.db"), users: testSSOUsers(t, "test-password"), sessionTTL: time.Hour})
 	require.NoError(t, err)
 	t.Cleanup(func() { auth.close(ctx) })
 	current, err := auth.users.ByLogin(ctx, "admin")
@@ -49,7 +58,7 @@ func TestSSORejectsUnsafeHostConfiguration(t *testing.T) {
 			dir := t.TempDir()
 			secret := filepath.Join(dir, "secret")
 			require.NoError(t, os.WriteFile(secret, []byte("test"), 0o600))
-			conf := &authConfig{baseLogger: testSSOLogger(), rateLimiter: emptyRateLimiter{}, dbFilename: filepath.Join(dir, "sessions.db"), sessionTTL: time.Hour, users: []webUser{{Name: "admin", PasswordHash: "hash"}}, sso: sso.Config{Enabled: true, OIDC: sso.OIDCConfig{Issuer: "https://accounts.google.com", ClientID: "test", ClientSecretFile: secret, PublicURL: "https://dns.example.com", Mappings: []sso.Mapping{{Subject: "id", Username: "admin"}}}}}
+			conf := &authConfig{baseLogger: testSSOLogger(), rateLimiter: emptyRateLimiter{}, dbFilename: filepath.Join(dir, "sessions.db"), sessionTTL: time.Hour, users: testSSOUsers(t, "test-password"), sso: sso.Config{Enabled: true, OIDC: sso.OIDCConfig{Issuer: "https://accounts.google.com", ClientID: "test", ClientSecretFile: secret, PublicURL: "https://dns.example.com", Mappings: []sso.Mapping{{Subject: "id", Username: "admin"}}}}}
 			switch name {
 			case "userless":
 				conf.users = nil
@@ -111,12 +120,9 @@ func TestSSOSubpathLocalCookieAndLogout(t *testing.T) {
 	require.NoError(t, os.WriteFile(secret, []byte("test"), 0o600))
 	conf := &authConfig{
 		baseLogger: testSSOLogger(), rateLimiter: emptyRateLimiter{}, dbFilename: filepath.Join(dir, "sessions.db"), sessionTTL: time.Hour,
-		users: []webUser{{Name: "admin", PasswordHash: "hash"}},
+		users: testSSOUsers(t, "test-password"),
 		sso:   sso.Config{Enabled: true, OIDC: sso.OIDCConfig{Issuer: "https://accounts.google.com", ClientID: "test", ClientSecretFile: secret, PublicURL: "https://dns.example.com/vault/", Mappings: []sso.Mapping{{Subject: "id", Username: "admin"}}}},
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte("test-password"), bcrypt.MinCost)
-	require.NoError(t, err)
-	conf.users[0].PasswordHash = string(hash)
 	a, err := newAuth(ctx, conf)
 	require.NoError(t, err)
 	t.Cleanup(func() { a.close(ctx) })
@@ -147,9 +153,7 @@ func TestSSORejectsPasswordAuthentication(t *testing.T) {
 	dir := t.TempDir()
 	secret := filepath.Join(dir, "secret")
 	require.NoError(t, os.WriteFile(secret, []byte("test"), 0o600))
-	hash, err := bcrypt.GenerateFromPassword([]byte("correct-password"), bcrypt.MinCost)
-	require.NoError(t, err)
-	a, err := newAuth(ctx, &authConfig{baseLogger: testSSOLogger(), rateLimiter: emptyRateLimiter{}, dbFilename: filepath.Join(dir, "sessions.db"), sessionTTL: time.Hour, users: []webUser{{Name: "admin", PasswordHash: string(hash)}}, sso: sso.Config{Enabled: true, OIDC: sso.OIDCConfig{Issuer: "https://accounts.google.com", ClientID: "test", ClientSecretFile: secret, PublicURL: "https://dns.example.com", Mappings: []sso.Mapping{{Subject: "id", Username: "admin"}}}}})
+	a, err := newAuth(ctx, &authConfig{baseLogger: testSSOLogger(), rateLimiter: emptyRateLimiter{}, dbFilename: filepath.Join(dir, "sessions.db"), sessionTTL: time.Hour, users: testSSOUsers(t, "correct-password"), sso: sso.Config{Enabled: true, OIDC: sso.OIDCConfig{Issuer: "https://accounts.google.com", ClientID: "test", ClientSecretFile: secret, PublicURL: "https://dns.example.com", Mappings: []sso.Mapping{{Subject: "id", Username: "admin"}}}}})
 	require.NoError(t, err)
 	t.Cleanup(func() { a.close(ctx) })
 	web := &webAPI{auth: a}
